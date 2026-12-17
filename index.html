@@ -1332,7 +1332,7 @@ function motRender(){
  for(const g of MT.g){const r=motEval(g,W0);[...g].forEach((c,i)=>{const v=r[i],p=ks[c];if(v=='ok'||(v=='mid'&&p!='ok')||(!p))ks[c]=v})}
  let rows='';for(let r=0;r<6;r++){const g=MT.g[r],res=g?motEval(g,W0):null,txt=g||(r==MT.g.length?MT.cur:'');rows+='<div class="mrow" style="grid-template-columns:repeat('+L+',1fr)">';for(let i=0;i<L;i++)rows+='<span class="mc'+(res?' '+res[i]:txt[i]?' typed':'')+'">'+(txt[i]||'')+'</span>';rows+='</div>'}
  const kb=AZ.map(row=>'<div class="krow">'+row.map(k=>'<button class="mk '+(ks[k]||'')+(k.length>1?' wide':'')+'" data-k="'+k+'">'+(k=='ENTER'?'Valider':k=='DEL'?'Effacer':k)+'</button>').join('')+'</div>').join('');
- const head='<h2>'+(MT.daily?'Le mot du jour':'Mot libre')+'</h2><p class="small">'+(MT.daily?todayFr()+' · ':'')+MT.w[1]+' · '+L+' lettres · 6 essais</p>';
+ const head='<h2>'+(MT.daily?'Le mot du jour':'Mot libre')+'</h2><p class="small">'+(MT.daily?todayFr()+' · ':'')+L+' lettres · 6 essais</p>';
  let body='<div class="mgrid" style="width:min(100%,'+L*46+'px)">'+rows+'</div>';
  if(!MT.done){
   body+=(MT.msg?'<p class="small" style="color:var(--or)">'+MT.msg+'</p>':'')+(MT.hint?'<p class="mdef">Indice · '+nb(MT.w[2])+'</p>':MT.g.length>=2?'<div class="btns"><button class="ghost" data-a="hint">Voir la définition</button></div>':'')+'<div class="kb">'+kb+'</div><div class="btns"><button class="ghost" data-a="m">Menu</button></div>';
