@@ -77,6 +77,20 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .cards button:disabled{opacity:.45;cursor:default}
 .sw{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:-2px;margin-right:8px;box-shadow:0 0 0 2px #ffffff40}
 @media (max-width:820px){.achs{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:520px){.achs{grid-template-columns:minmax(0,1fr)}}
+.mgrid{display:grid;gap:5px}
+.mrow{display:grid;gap:5px}
+.mc{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:8px;box-shadow:inset 0 0 0 2px #ffffff30;font:800 clamp(16px,3vw,24px) Rubik,sans-serif;color:var(--ink);background:#140F1A99}
+.mc.typed{box-shadow:inset 0 0 0 2px #ffffffa0}
+.mc.ok{background:#4f9f98;box-shadow:none;color:#fff}.mc.mid{background:#E8601C;box-shadow:none;color:#fff}.mc.x{background:#3a3344;box-shadow:none;color:#BFAFC2}
+.kb{display:grid;gap:5px;width:min(100%,560px)}
+.krow{display:flex;gap:4px;justify-content:center}
+.mk{flex:1;min-width:0;min-height:44px;padding:0;font-size:15px;background:#D6E4F0;color:var(--deep);border-radius:8px}
+.mk.wide{flex:1.7;font-size:13px}
+.mk.ok{background:#4f9f98;color:#fff}.mk.mid{background:#E8601C;color:#fff}.mk.x{background:#3a3344;color:#8a8094}
+.mdef{max-width:52ch;font-size:15px;color:var(--ink);background:#140F1Acc;padding:8px 12px;border-radius:10px}
+.dist{display:grid;gap:4px;width:min(100%,360px);text-align:left}
+.dist div{display:flex;gap:8px;align-items:center;font-size:13px}
+.dist b{background:var(--teal);color:var(--deep);border-radius:4px;padding:1px 6px;text-align:right;font-weight:600}
 .pads{display:none;gap:10px;margin-top:12px}
 .pads button{flex:1;min-height:58px;font-size:18px;background:#2a2033;color:var(--ink);box-shadow:inset 0 0 0 1px #ffffff25;touch-action:none;user-select:none;-webkit-user-select:none}
 .pads button.act{background:var(--or);color:#fff}
@@ -290,7 +304,9 @@ function drawPops(s){cx.textAlign='center';cx.textBaseline='middle';for(const p 
 /* ================= Entrées ================= */
 const K={},P={},HIT={};let prevA=false,prevB=false,prevL=false,prevR=false,prevU=false,prevD=false;
 addEventListener('keydown',e=>{
- const k=e.key.toLowerCase();K[k]=true;if(!e.repeat)HIT[k]=true;
+ const k=e.key.toLowerCase();
+ if(state=='mot'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const c=k.normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(k=='backspace'){e.preventDefault();motKey('DEL')}else if(k=='enter'){e.preventDefault();motKey('ENTER')}else if(/^[a-z]$/.test(c)){motKey(c.toUpperCase())}return}
+ K[k]=true;if(!e.repeat)HIT[k]=true;
  if((state=='play'||state=='count')&&['arrowleft','arrowright','arrowup','arrowdown',' '].includes(k))e.preventDefault();
  if((k=='p'||k=='escape')&&(state=='play'||state=='pause'))togglePause();
 });
@@ -825,6 +841,9 @@ const ACH=[
  ['k_all','Fan absolu','Trouver le K dans les sept épreuves'],
  ['boum_full','Roi de la piste','Finir la boum sans rater un seul pas'],
  ['boum_combo','Fièvre de la boum','Enchaîner 30 pas réussis d\'affilée'],
+ ['mot_win','Vocabulaire d\'expert','Trouver le mot du jour'],
+ ['mot_3','Esprit vif','Trouver le mot du jour en trois essais ou moins'],
+ ['mot_streak','Assidu','Trouver le mot du jour cinq jours de suite'],
  ['career','Légende de Stit\'','Cumuler 20 000 points de carrière']
 ];
 let achs=store.get('ach',[]);
@@ -1168,6 +1187,130 @@ function drawBoum(s){
  rr(W-196,44,172,10,5);cx.fillStyle='#ffffff20';cx.fill();rr(W-196,44,Math.max(10,172*cl(s.t/s.end,0,1)),10,5);cx.fillStyle='#E9C46A';cx.fill();
 }
 
+/* ================= Le mot du jour ================= */
+const MOTS=[
+ ['OFFRE','Économie','Quantité d\'un bien que les vendeurs sont prêts à vendre à un prix donné.'],
+ ['DEMANDE','Économie','Quantité d\'un bien que les acheteurs souhaitent acquérir à un prix donné.'],
+ ['MARCHE','Économie','Lieu, réel ou virtuel, où se rencontrent l\'offre et la demande.'],
+ ['SALAIRE','Économie','Rémunération versée par l\'employeur en échange du travail fourni.'],
+ ['IMPOT','Économie','Prélèvement obligatoire versé à l\'État sans contrepartie directe.'],
+ ['EPARGNE','Économie','Part du revenu qui n\'est pas consommée.'],
+ ['BANQUE','Économie','Établissement qui reçoit les dépôts et accorde des crédits.'],
+ ['CAPITAL','Économie','Ressources financières et matérielles investies dans une entreprise.'],
+ ['PENURIE','Économie','Situation où la demande dépasse durablement l\'offre.'],
+ ['CHOMAGE','Économie','Situation d\'une personne sans emploi qui en cherche un.'],
+ ['EXPORT','Économie','Vente de biens ou de services à l\'étranger.'],
+ ['DEVISE','Économie','Monnaie d\'un pays étranger.'],
+ ['BESOIN','Économie','Sentiment de manque que l\'on cherche à satisfaire.'],
+ ['BIENS','Économie','Produits matériels destinés à satisfaire des besoins.'],
+ ['SERVICE','Économie','Prestation immatérielle fournie à un client.'],
+ ['MONNAIE','Économie','Moyen d\'échange accepté par tous pour régler des achats.'],
+ ['REVENU','Économie','Somme perçue sur une période, par exemple un salaire ou un loyer.'],
+ ['CLIENT','Marketing','Personne ou entreprise qui achète un bien ou un service.'],
+ ['PRODUIT','Marketing','Bien ou service proposé sur le marché pour répondre à un besoin.'],
+ ['MARQUE','Marketing','Nom ou signe qui identifie les produits d\'une entreprise.'],
+ ['SLOGAN','Marketing','Formule courte et frappante utilisée en publicité.'],
+ ['CIBLE','Marketing','Groupe de consommateurs que l\'entreprise veut atteindre.'],
+ ['FIDELITE','Marketing','Attachement d\'un client qui rachète régulièrement la même marque.'],
+ ['VITRINE','Marketing','Espace où le commerçant expose ses produits aux passants.'],
+ ['SONDAGE','Marketing','Enquête menée auprès d\'un échantillon pour connaître des opinions.'],
+ ['RABAIS','Marketing','Réduction de prix accordée sur une marchandise.'],
+ ['SOLDES','Marketing','Période de vente à prix réduits pour écouler le stock.'],
+ ['CONCEPT','Marketing','Idée directrice qui définit un produit ou une campagne.'],
+ ['PUBLIC','Marketing','Ensemble des personnes touchées par une communication.'],
+ ['PROMO','Marketing','Action commerciale temporaire pour stimuler les ventes.'],
+ ['BILAN','Comptabilité','Tableau qui présente les actifs et les passifs d\'une entreprise à une date donnée.'],
+ ['ACTIF','Comptabilité','Partie du bilan qui recense ce que l\'entreprise possède.'],
+ ['PASSIF','Comptabilité','Partie du bilan qui indique l\'origine des fonds, capitaux propres et dettes.'],
+ ['DEBIT','Comptabilité','Côté gauche d\'un compte.'],
+ ['CREDIT','Comptabilité','Côté droit d\'un compte.'],
+ ['FACTURE','Comptabilité','Document qui détaille une vente et le montant à payer.'],
+ ['BUDGET','Comptabilité','Prévision chiffrée des recettes et des dépenses.'],
+ ['CHARGE','Comptabilité','Dépense qui diminue le résultat de l\'entreprise.'],
+ ['BENEFICE','Comptabilité','Résultat positif, quand les produits dépassent les charges.'],
+ ['PERTE','Comptabilité','Résultat négatif, quand les charges dépassent les produits.'],
+ ['CAISSE','Comptabilité','Compte qui enregistre les mouvements d\'argent liquide.'],
+ ['STOCK','Comptabilité','Marchandises en réserve en attente d\'être vendues.'],
+ ['JOURNAL','Comptabilité','Registre où l\'on enregistre les écritures dans l\'ordre chronologique.'],
+ ['COMPTE','Comptabilité','Tableau qui enregistre les augmentations et les diminutions d\'un élément.'],
+ ['SOLDE','Comptabilité','Différence entre le total du débit et celui du crédit d\'un compte.'],
+ ['DETTE','Comptabilité','Somme que l\'entreprise doit à un tiers.'],
+ ['COURRIEL','Bureautique','Message électronique envoyé par Internet.'],
+ ['TABLEAU','Bureautique','Présentation de données en lignes et en colonnes.'],
+ ['FORMULE','Bureautique','Calcul saisi dans une cellule, qui commence par le signe égal.'],
+ ['CELLULE','Bureautique','Case d\'un tableur, à l\'intersection d\'une ligne et d\'une colonne.'],
+ ['AGENDA','Bureautique','Outil qui sert à planifier les rendez-vous et les tâches.'],
+ ['DOSSIER','Bureautique','Emplacement qui regroupe des fichiers sur un ordinateur.'],
+ ['ARCHIVE','Bureautique','Document conservé pour pouvoir être retrouvé plus tard.'],
+ ['CLAVIER','Bureautique','Périphérique qui sert à saisir du texte.'],
+ ['FICHIER','Bureautique','Document enregistré sur un support informatique.'],
+ ['CONTRAT','Entreprise','Accord qui crée des obligations entre deux parties.'],
+ ['STAGE','Entreprise','Période de formation pratique en entreprise.'],
+ ['EMPLOI','Entreprise','Activité professionnelle rémunérée.'],
+ ['SALARIE','Entreprise','Personne liée à un employeur par un contrat de travail.'],
+ ['REUNION','Entreprise','Rencontre de plusieurs personnes pour discuter d\'un sujet.'],
+ ['APPRENTI','Entreprise','Personne qui se forme à un métier en entreprise et à l\'école.'],
+ ['FOURNIR','Entreprise','Livrer à un client les biens ou services qu\'il a commandés.']
+];
+function seeded(n){let x=2027;const a=[...Array(n).keys()];for(let i=n-1;i>0;i--){x=(x*1103515245+12345)%2147483648;const j=x%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+const MORD=seeded(MOTS.length);
+function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function todayFr(){const d=new Date();return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear()}
+function dayIndex(){const d=new Date(),a=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()),b=Date.UTC(2026,0,1);return Math.floor((a-b)/864e5)}
+const AZ=[['A','Z','E','R','T','Y','U','I','O','P'],['Q','S','D','F','G','H','J','K','L','M'],['ENTER','W','X','C','V','B','N','DEL']];
+let MT=null;
+function motStats(){return store.get('mot',{played:0,won:0,streak:0,max:0,dist:[0,0,0,0,0,0],lastWin:null,today:null})}
+function motStart(daily){
+ state='mot';S=null;setPads(null);$('bPause').hidden=true;DANGER=0;
+ let w,st=motStats();
+ if(daily){const i=MORD[((dayIndex()%MOTS.length)+MOTS.length)%MOTS.length];w=MOTS[i];
+  if(st.today&&st.today.date==todayStr()&&st.today.w==w[0]){MT={daily:true,w,g:st.today.g,cur:'',done:st.today.done,won:st.today.won,hint:st.today.hint,msg:''};return motRender()}}
+ else w=pick(MOTS.filter(m=>!MT||m[0]!=MT.w[0]));
+ MT={daily,w,g:[],cur:'',done:false,won:false,hint:false,msg:''};motRender();
+}
+function motEval(guess,ans){const r=Array(ans.length).fill('x'),cnt={};for(let i=0;i<ans.length;i++){if(guess[i]==ans[i])r[i]='ok';else cnt[ans[i]]=(cnt[ans[i]]||0)+1}for(let i=0;i<ans.length;i++){if(r[i]=='ok')continue;if(cnt[guess[i]]){r[i]='mid';cnt[guess[i]]--}}return r}
+function motSave(){if(!MT.daily)return;const st=motStats();st.today={date:todayStr(),w:MT.w[0],g:MT.g,done:MT.done,won:MT.won,hint:MT.hint};store.set('mot',st)}
+function motKey(k){
+ if(!MT||MT.done)return;const L=MT.w[0].length;MT.msg='';
+ if(k=='DEL')MT.cur=MT.cur.slice(0,-1);
+ else if(k=='ENTER'){
+  if(MT.cur.length<L){MT.msg='Il faut '+L+' lettres.';return motRender()}
+  MT.g.push(MT.cur);const ok=MT.cur==MT.w[0];MT.cur='';
+  if(ok||MT.g.length>=6){MT.done=true;MT.won=ok;
+   if(ok){SFX.perfect();burst(400,180,24,['#4f9f98','#E8601C','#F3E6CF'],{sh:'paper',g:160,v0:80,v1:220})}else SFX.ko();
+   if(MT.daily){const st=motStats();st.played++;if(ok){st.won++;st.dist[MT.g.length-1]++;const y=new Date();y.setDate(y.getDate()-1);const ys=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');st.streak=st.lastWin==ys?st.streak+1:1;st.max=Math.max(st.max,st.streak);st.lastWin=todayStr()}else st.streak=0;store.set('mot',st);
+    if(ok){ach('mot_win');if(MT.g.length<=3)ach('mot_3');if(st.streak>=5)ach('mot_streak')}
+    addCareer(ok?(7-MT.g.length)*50:0)}
+  }else SFX.paper();
+  motSave();
+ }
+ else if(/^[A-Z]$/.test(k)&&MT.cur.length<L){MT.cur+=k;SFX.tick()}
+ motRender();
+}
+function motRender(){
+ const W0=MT.w[0],L=W0.length,ks={};
+ for(const g of MT.g){const r=motEval(g,W0);[...g].forEach((c,i)=>{const v=r[i],p=ks[c];if(v=='ok'||(v=='mid'&&p!='ok')||(!p))ks[c]=v})}
+ let rows='';for(let r=0;r<6;r++){const g=MT.g[r],res=g?motEval(g,W0):null,txt=g||(r==MT.g.length?MT.cur:'');rows+='<div class="mrow" style="grid-template-columns:repeat('+L+',1fr)">';for(let i=0;i<L;i++)rows+='<span class="mc'+(res?' '+res[i]:txt[i]?' typed':'')+'">'+(txt[i]||'')+'</span>';rows+='</div>'}
+ const kb=AZ.map(row=>'<div class="krow">'+row.map(k=>'<button class="mk '+(ks[k]||'')+(k.length>1?' wide':'')+'" data-k="'+k+'">'+(k=='ENTER'?'Valider':k=='DEL'?'Effacer':k)+'</button>').join('')+'</div>').join('');
+ const head='<h2>'+(MT.daily?'Le mot du jour':'Mot libre')+'</h2><p class="small">'+(MT.daily?todayFr()+' · ':'')+MT.w[1]+' · '+L+' lettres · 6 essais</p>';
+ let body='<div class="mgrid" style="width:min(100%,'+L*46+'px)">'+rows+'</div>';
+ if(!MT.done){
+  body+=(MT.msg?'<p class="small" style="color:var(--or)">'+MT.msg+'</p>':'')+(MT.hint?'<p class="mdef">Indice · '+nb(MT.w[2])+'</p>':MT.g.length>=2?'<div class="btns"><button class="ghost" data-a="hint">Voir la définition</button></div>':'')+'<div class="kb">'+kb+'</div><div class="btns"><button class="ghost" data-a="m">Menu</button></div>';
+ }else{
+  const st=motStats(),pct=st.played?Math.round(st.won/st.played*100):0,mx=Math.max(1,...st.dist);
+  body+='<p class="big" style="font-size:30px">'+(MT.won?'Trouvé en '+MT.g.length+' essai'+(MT.g.length>1?'s':''):'Le mot était '+W0)+'</p><p class="mdef">'+W0.charAt(0)+W0.slice(1).toLowerCase()+' · '+nb(MT.w[2])+'</p>';
+  if(MT.daily)body+='<p class="small">Joués '+st.played+' · Victoires '+pct+' % · Série '+st.streak+' · Meilleure série '+st.max+'</p><div class="dist">'+st.dist.map((n,i)=>'<div><span>'+(i+1)+'</span><b style="width:'+Math.max(8,n/mx*100)+'%">'+n+'</b></div>').join('')+'</div>';
+  body+='<div class="btns">'+(MT.daily?'<button class="go" data-a="share">Copier mon résultat</button>':'')+'<button class="'+(MT.daily?'ghost':'go')+'" data-a="free">Mot libre</button><button class="ghost" data-a="m">Menu</button></div>'+(MT.daily?'<p class="small">Nouveau mot demain.</p>':'');
+ }
+ ov.innerHTML=head+body;ov.hidden=false;ov.classList.add('photo');ov.classList.remove('light','clear');ov.style.setProperty('--img','url(img/hall.jpg)');
+ for(const b of ov.querySelectorAll('[data-k]'))b.onclick=()=>{wake();motKey(b.dataset.k)};
+ const acts={m:menu,free:()=>motStart(false),hint:()=>{MT.hint=true;motSave();motRender()},share:async()=>{
+  const lines=MT.g.map(g=>motEval(g,W0).map(v=>v=='ok'?'🟦':v=='mid'?'🟧':'⬜').join(''));
+  const txt='Stit\'Mot du '+todayFr()+' · '+(MT.won?MT.g.length:'X')+'/6'+(MT.hint?' (avec indice)':'')+'\n'+lines.join('\n');
+  const b=ov.querySelector('[data-a=share]');try{await navigator.clipboard.writeText(txt);b.textContent='Résultat copié'}catch(e){b.textContent='Copie impossible ici'}}};
+ for(const b of ov.querySelectorAll('[data-a]'))b.onclick=()=>{wake();acts[b.dataset.a]()};
+}
+
 /* ================= Déroulement ================= */
 function newCircuit(short){const o=short?[...ORDER].sort(()=>Math.random()-.5).slice(0,3).sort((a,b)=>ORDER.indexOf(a)-ORDER.indexOf(b)):[...ORDER];game={mode:'circuit',short:!!short,order:o,step:0,total:0,scores:[]};intro(o[0])}
 let state='menu',S=null,game={mode:'circuit',step:0,total:0,scores:[]},last=performance.now();
@@ -1186,9 +1329,9 @@ function show(html,acts,img){ov.innerHTML=html;ov.hidden=false;ov.classList.togg
 function hide(){ov.hidden=true}
 function menu(){
  state='menu';S=null;setPads(null);$('bPause').hidden=true;DANGER=0;
- const bc=store.get('best-circuit',0),acts={c:()=>newCircuit(false),cc:()=>newCircuit(true),l:libre,h:how,b:bingo,v:vestiaire,s:succes};
+ const bc=store.get('best-circuit',0),acts={c:()=>newCircuit(false),cc:()=>newCircuit(true),l:libre,h:how,b:bingo,v:vestiaire,s:succes,mot:()=>motStart(true)};
  for(const k in DIFF)acts['d_'+k]=()=>{diff=k;store.set('diff',k);menu()};
- show('<div class="logo">Stit\'Mania</div><p class="subl">Tout le monde aime le K</p><p>Lundi, 7h58. Les évaluations ne sont pas corrigées et la classe le sait.</p><div class="seg">'+Object.keys(DIFF).map(k=>'<button data-a="d_'+k+'"'+(k==diff?' class="on"':'')+'>'+DIFF[k].n+'</button>').join('')+'</div><p class="small">Difficulté '+D().n+', '+D().d+'</p><div class="btns"><button class="go" data-a="c">Jouer le circuit</button><button class="ghost" data-a="cc">Circuit court</button><button class="ghost" data-a="l">Partie libre</button></div><div class="btns"><button class="ghost" data-a="v">Vestiaire</button><button class="ghost" data-a="s">Succès '+achs.length+'/'+ACH.length+'</button><button class="ghost" data-a="b">Bingo</button><button class="ghost" data-a="h">Comment jouer</button></div><p class="small">Carrière · '+careerRank()+' · '+fmt(career)+' points'+(bc?' · Record du circuit '+fmt(bc):'')+'</p>',acts);ov.classList.add('light');
+ show('<div class="logo">Stit\'Mania</div><p class="subl">Tout le monde aime le K</p><p>Lundi, 7h58. Les évaluations ne sont pas corrigées et la classe le sait.</p><div class="seg">'+Object.keys(DIFF).map(k=>'<button data-a="d_'+k+'"'+(k==diff?' class="on"':'')+'>'+DIFF[k].n+'</button>').join('')+'</div><p class="small">Difficulté '+D().n+', '+D().d+'</p><div class="btns"><button class="go" data-a="c">Jouer le circuit</button><button class="ghost" data-a="cc">Circuit court</button><button class="ghost" data-a="l">Partie libre</button></div><div class="btns"><button class="ghost" data-a="mot">Le mot du jour</button><button class="ghost" data-a="v">Vestiaire</button><button class="ghost" data-a="s">Succès '+achs.length+'/'+ACH.length+'</button><button class="ghost" data-a="b">Bingo</button><button class="ghost" data-a="h">Comment jouer</button></div><p class="small">Carrière · '+careerRank()+' · '+fmt(career)+' points'+(bc?' · Record du circuit '+fmt(bc):'')+'</p>',acts);ov.classList.add('light');
 }
 function vestiaire(){
  const acts={m:menu};
@@ -1203,7 +1346,7 @@ function libre(){
  {...Object.fromEntries(ORDER.map(k=>[k,()=>{game={mode:'libre'};intro(k)}])),m:menu});
 }
 function how(){
- show('<h2>Comment jouer</h2><div class="how">'+ORDER.map((k,i)=>'<div><h3>'+(i+1)+'. '+INFO[k].t+'</h3><p>'+INFO[k].r+'</p><p class="keys">'+INFO[k].k+'</p></div>').join('')+'<p>Trois difficultés au choix. Plus elle est élevée, plus les points comptent. Chaque victoire ajoute des points de carrière qui débloquent des tenues au vestiaire, et certains exploits débloquent des succès.</p><p>Le K se cache parfois quelques secondes dans les décors, clique dessus pour gagner 200 points. Pendant les épreuves, des événements surprises peuvent survenir, alarme incendie, panne de courant, journée portes ouvertes ou visite de l\'inspecteur.</p><p>Les répliques entendues pendant les épreuves remplissent ta grille de bingo. Tout reste enregistré sur cet appareil. <span class="keys">P met en pause.</span></p></div><button class="go" data-a="m">Retour</button>',{m:menu});
+ show('<h2>Comment jouer</h2><div class="how">'+ORDER.map((k,i)=>'<div><h3>'+(i+1)+'. '+INFO[k].t+'</h3><p>'+INFO[k].r+'</p><p class="keys">'+INFO[k].k+'</p></div>').join('')+'<p>Trois difficultés au choix. Plus elle est élevée, plus les points comptent. Chaque victoire ajoute des points de carrière qui débloquent des tenues au vestiaire, et certains exploits débloquent des succès.</p><p>À côté des épreuves, Le mot du jour propose chaque jour un mot de commerce, d\'économie ou de bureautique à trouver en six essais, le même pour tout le monde. Le K se cache parfois quelques secondes dans les décors, clique dessus pour gagner 200 points. Pendant les épreuves, des événements surprises peuvent survenir, alarme incendie, panne de courant, journée portes ouvertes ou visite de l\'inspecteur.</p><p>Les répliques entendues pendant les épreuves remplissent ta grille de bingo. Tout reste enregistré sur cet appareil. <span class="keys">P met en pause.</span></p></div><button class="go" data-a="m">Retour</button>',{m:menu});
 }
 function bingo(){
  show('<h2>Bingo des répliques</h2><p class="small">'+seen.length+' répliques sur 25 entendues'+(bingoDone()?' · Bingo !':'')+'</p><div class="grid">'+BINGO.map(b=>'<div class="'+(seen.includes(b)?'on':'')+'">'+(seen.includes(b)?nb(b):'?')+'</div>').join('')+'</div><button class="go" data-a="m">Retour</button>',{m:menu},'hall');
