@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stit'Mania</title>
-<meta name="claude:search" content="Jeu vidéo satirique en six épreuves sur la vie d'enseignant dans une école de commerce à Genève. On distribue des copies corrigées en trottinette dans un couloir, on affronte Kevin, un élève géant, sous le préau, puis on fuit toute la classe jusqu'à l'arrêt de tram. Décor tiré des photos de l'établissement, ambiance nocturne douce, façon jeu d'arcade à épreuves enchaînées, avec un bingo des répliques d'élèves.">
+<meta name="claude:search" content="Jeu vidéo satirique en sept épreuves sur la vie d'enseignant dans une école de commerce à Genève. On distribue des copies corrigées en trottinette dans un couloir, on affronte Kevin, un élève géant, sous le préau, puis on fuit toute la classe jusqu'à l'arrêt de tram. Décor tiré des photos de l'établissement, ambiance nocturne douce, façon jeu d'arcade à épreuves enchaînées, avec un bingo des répliques d'élèves.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Rubik:wght@400;600;800&display=swap">
 <style>
@@ -28,7 +28,7 @@ header .sub{font:400 clamp(20px,3vw,26px) 'Pirata One',serif;color:var(--ink);ma
 </style>
 <header><div class="in">
   <div><h1>Stit'Mania</h1><p class="sub">Tout le monde aime le K</p></div>
-  <p>Six épreuves pour survivre à une journée d'enseignement à Stit'. Les élèves, eux, ont tout leur temps.</p>
+  <p>Sept épreuves pour survivre à une journée d'enseignement à Stit'. Les élèves, eux, ont tout leur temps.</p>
 </div></header>
 
 <style>
@@ -115,6 +115,7 @@ footer{max-width:1040px;margin:auto;padding:18px 16px 26px;display:flex;justify-
   <div><h3>4. Le duel du préau</h3><p>Kevin, Maman qui a lu le bulletin ou la Photocopieuse possédée. Tourne autour, bombarde de copies et esquive leurs attaques.</p></div>
   <div><h3>5. La grande échappée</h3><p>La classe entière veut ses notes. Cours dans Genève jusqu'à l'arrêt de tram avant qu'elle ne te rattrape.</p></div>
   <div><h3>6. Le dernier tram</h3><p>Fin de journée. Bascule les aiguillages pour que chaque tram ramène les élèves au bon arrêt.</p></div>
+  <div><h3>7. La boum des promotions</h3><p>Fin juin, le prof danse devant toute la classe. Suis le rythme et réussis au moins un pas sur deux.</p></div>
 </section>
 <p class="credit">Satire. Toute ressemblance avec un élève réel serait purement statistique.</p>
 <footer><span>Stit'Mania</span><span>Page 1 sur 1</span></footer>
@@ -141,7 +142,7 @@ let music=store.get('music',true),mNext=0,mStep=0,mTimer=null,mGain=null;
 const PROG=[[57,60,64],[53,57,60],[48,52,55],[52,56,59]];
 function mNote(f,t,d,type,vol){const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g);g.connect(mGain);o.start(t);o.stop(t+d+.05)}
 function mTick(){
- if(!audio||!music)return;
+ if(!audio||!music)return;if(S&&S.kind=='boum'&&(state=='play'||state=='count'))return;
  const play=state=='play'||state=='count',step=60/(play?116+DANGER*28:82)/2;
  if(mNext<audio.currentTime)mNext=audio.currentTime+.05;
  while(mNext<audio.currentTime+.25){
@@ -302,7 +303,7 @@ function input(){
  for(const k in HIT)delete HIT[k];
  prevA=I.a;prevB=I.b;prevL=I.l;prevR=I.r;prevU=I.u;prevD=I.d;return I;
 }
-const PADS={def:[['a','Lancer la vague',1],['b','Cloche']],tour:[['l','←'],['r','→'],['u','Turbo'],['d','Frein'],['a','Copie',1]],duel:[['l','←'],['r','→'],['b','Saut'],['a','Copie',1]],esc:[['l','←'],['r','→'],['a','Sauter',1]]};
+const PADS={boum:[['l','←'],['d','↓'],['u','↑',1],['r','→']],def:[['a','Lancer la vague',1],['b','Cloche']],tour:[['l','←'],['r','→'],['u','Turbo'],['d','Frein'],['a','Copie',1]],duel:[['l','←'],['r','→'],['b','Saut'],['a','Copie',1]],esc:[['l','←'],['r','→'],['a','Sauter',1]]};
 function setPads(kind){
  const el=$('pads');for(const k in P)P[k]=false;
  if(!kind||!PADS[kind]||!PADS[kind].length){el.classList.remove('on');el.innerHTML='';return}
@@ -821,7 +822,9 @@ const ACH=[
  ['event_insp','Inspection réussie','Survivre à la visite de l\'inspecteur sans être touché'],
  ['boss_all','Tableau de chasse','Battre les trois adversaires du préau'],
  ['k_found','Tout le monde aime le K','Trouver le K caché dans une épreuve'],
- ['k_all','Fan absolu','Trouver le K dans les six épreuves'],
+ ['k_all','Fan absolu','Trouver le K dans les sept épreuves'],
+ ['boum_full','Roi de la piste','Finir la boum sans rater un seul pas'],
+ ['boum_combo','Fièvre de la boum','Enchaîner 30 pas réussis d\'affilée'],
  ['career','Légende de Stit\'','Cumuler 20 000 points de carrière']
 ];
 let achs=store.get('ach',[]);
@@ -1035,7 +1038,7 @@ function drawBossProj(kind,x,y){
 
 /* ================= Le K caché ================= */
 const KLOOK={skin:'#E2B48C',hair:'#2a2220',hs:'short',top:'#141018',legs:'#2a2d3a',acc:['glasses']};
-const KSPOTS={tour:[[62,300],[738,180]],def:[[40,180],[610,470]],exam:[[40,470],[770,310]],duel:[[60,120],[742,120]],esc:[[40,310],[760,420]],tram:[[255,480],[555,62]]};
+const KSPOTS={boum:[[40,330],[770,330]],tour:[[62,300],[738,180]],def:[[40,180],[610,470]],exam:[[40,470],[770,310]],duel:[[60,120],[742,120]],esc:[[40,310],[760,420]],tram:[[255,480],[555,62]]};
 function kInit(kind){const sp=pick(KSPOTS[kind]);return {t0:R(8,26),dur:5,x:sp[0],y:sp[1],t:0,found:false}}
 function kTick(s,dt){const k=s.kk;if(!k||k.found)return;k.t+=dt}
 const kOn=k=>k&&!k.found&&k.t>k.t0&&k.t<k.t0+k.dur;
@@ -1056,7 +1059,7 @@ function kClick(s,x,y){
  k.found=true;k.fT=2;s.evBonus=(s.evBonus||0)+200;s.pops=s.pops||[];s.pops.push({txt:'Tu as trouvé le K ! +200',x:k.x<400?k.x+120:k.x-120,y:k.y-70,t:1.8,c:'#E8601C'});
  burst(k.x,k.y-30,18,['#E8601C','#F3E6CF','#E9C46A'],{sh:'star',g:40});SFX.unlock();
  const f=store.get('kfound',[]);if(!f.includes(s.kind)){f.push(s.kind);store.set('kfound',f)}
- ach('k_found');if(f.length>=6)ach('k_all');return true;
+ ach('k_found');if(f.length>=7)ach('k_all');return true;
 }
 
 /* ================= Scènes BD ================= */
@@ -1066,6 +1069,7 @@ const COMICS={
  exam:[{cap:'14h',bg:'#2f4a48',ch:[['prof',123,1.5,1]],say:'« Examen surprise. »'},{cap:'Dans la classe',bg:'#3a2f48',ch:[[0,80,1.2,1],[2,170,1.2,1]],say:'« Ça compte ? »'},{cap:'Regard de lynx',bg:'#2a3550',ch:[['prof',123,1.5,0]],say:'« Je vous vois. »'}],
  duel:[{cap:'16h, sous le préau',bg:'#2a3550',ch:[['prof',123,1.5,0]],say:'« C\'est calme… trop calme. »'},{cap:'Soudain',bg:'#4a2f30',ch:[['boss',123,2.1,1]],say:'boss'},{cap:'Il faut en finir',bg:'#2f4a48',ch:[['prof',123,1.5,1]],say:'« Préparez les copies. »'}],
  esc:[{cap:'16h30',bg:'#3a2f48',ch:[['prof',123,1.5,0]],say:'« Les notes sont en ligne. »'},{cap:'Toute la classe',bg:'#4a2f30',ch:[[1,60,1,1],[4,123,1.1,1],[7,190,1,1]],say:'« Vous abusez, M\'sieur ! »'},{cap:'Un seul réflexe',bg:'#2a3550',ch:[['prof',123,1.5,1]],say:'« Courir. »'}],
+ boum:[{cap:'Fin juin',bg:'#3a2f48',ch:[['prof',123,1.5,0]],say:'« La boum des promotions… »'},{cap:'Sur la piste',bg:'#2a3550',ch:[[2,80,1.2,1],[8,170,1.2,1]],say:'« Le prof va danser ? »'},{cap:'Pour la gloire',bg:'#4a2f30',ch:[['prof',123,1.5,1]],say:'« Regardez et apprenez. »'}],
  tram:[{cap:'17h',bg:'#2a3550',ch:[['prof',123,1.5,0]],say:'« Il faut qu\'ils rentrent tous. »'},{cap:'À l\'arrêt Stit\'',bg:'#2f4a48',ch:[[6,80,1.2,1],[9,170,1.2,1]],say:'« C\'est pas de ma faute, c\'est le tram ! »'},{cap:'Dernière mission',bg:'#3a2f48',ch:[['prof',123,1.5,1]],say:'« Aux aiguillages. »'}]
 };
 let CM=null;
@@ -1099,16 +1103,82 @@ function drawComic(dt){
  P.forEach((p,i)=>{const a=cl((CM.t-i*.9-.35)/.4,0,1);if(a<=0)return;const px=20+i*258;let t=p.say;if(t=='boss'){const B=game.boss||BOSSES[0];t=B.lines[0]}cx.save();cx.globalAlpha=a;bubble(nb(t),px+123,p.ch[0][0]=='boss'?178:220,200);cx.restore()});
 }
 
+/* ================= Épreuve, la boum des promotions ================= */
+const BEAT=60/116,LANEY=432,RINGX=260,NSPD=260;
+const DANCE=['« Le prof danse, ça va finir sur TikTok »','« Gênant… »','« Allez M\'sieur ! »','« Il a le rythme, en vrai »','« Quelqu\'un filme ? »','« Mettez un film, svp ! »'];
+const BDIR={l:'←',r:'→',d:'↓',u:'↑'},BCOL={l:'#E8601C',r:'#4f9f98',d:'#C9A02A',u:'#8a5aa8'};
+function initBoum(){
+ const m=D().m,notes=[];
+ for(let b=8;b<96;b++){const p=(b<32?.42:b<64?.58:.72)*m;if(Math.random()<p)notes.push({t:b*BEAT,k:pick(['l','r','d','u']),st:0});if(b>=48&&Math.random()<.16*m)notes.push({t:(b+.5)*BEAT,k:pick(['l','r']),st:0})}
+ const crowd=[0,1,2,3,4,5,6,7].map(i=>({o:{...LOOKS[i+1],wave:i%3==0?1:0},x:[90,180,260,330,470,540,620,710][i],y:[318,300,322,296,296,322,300,318][i],ph:R(0,6)}));
+ return {kind:'boum',t:0,notes,crowd,score:0,combo:0,best:0,hits:0,perf:0,miss:0,nb:0,pose:{k:null,t:0},fb:null,pops:[],bubs:[],talk:2,end:notes[notes.length-1].t+1.6};
+}
+function boumGroove(s){
+ if(!audio||!music||!mGain)return;
+ while(s.nb*BEAT<s.t+.3){const bt=s.nb*BEAT,at=audio.currentTime+Math.max(0,bt-s.t),ch=PROG[Math.floor(s.nb/4)%4];
+  mNote(58,at,.14,'sine',.13);
+  if(s.nb%2==1)mNote(NOTE(ch[2]+24),at,.05,'square',.008);
+  mNote(NOTE(ch[0]-12),at,BEAT*.8,'triangle',.05);
+  if(s.nb%2==0)mNote(NOTE(ch[1]+12),at,BEAT*.6,'triangle',.025);
+  s.nb++}
+}
+function updateBoum(s,dt,I){
+ s.t+=dt;boumGroove(s);
+ const press=[];if(I.lE)press.push('l');if(I.rE)press.push('r');if(I.dE)press.push('d');if(I.uE||I.aE)press.push('u');
+ for(const k of press){
+  s.pose={k,t:.35};
+  let n=null,bd=.19;for(const x of s.notes){if(x.st||x.k!=k)continue;const d=Math.abs(x.t-s.t);if(d<bd){bd=d;n=x}}
+  if(n){n.st=1;s.hits++;s.combo++;s.best=Math.max(s.best,s.combo);const pf=bd<.09;if(pf)s.perf++;const g=(pf?100:60)+Math.min(20,s.combo)*5;s.score+=g;s.fb={t:pf?'Parfait':'Bien',c:pf?'#7FB7B0':'#F3E6CF',life:.5};(pf?SFX.star:SFX.good)();burst(RINGX,LANEY,pf?10:6,[BCOL[k],'#F3E6CF'],{sh:pf?'star':'dot',g:60});if(s.combo>=30)ach('boum_combo')}
+  else{s.combo=0;s.fb={t:'À côté',c:'#BFAFC2',life:.4}}
+ }
+ for(const x of s.notes)if(!x.st&&s.t-x.t>.19){x.st=-1;s.miss++;s.combo=0;s.fb={t:'Raté',c:'#D9705A',life:.5}}
+ if(s.pose.t>0)s.pose.t-=dt;if(s.fb){s.fb.life-=dt;if(s.fb.life<=0)s.fb=null}
+ s.talk-=dt;if(s.talk<=0&&s.bubs.length<2){const i=Math.floor(R(0,8));if(!s.bubs.some(b=>b.i==i))s.bubs.push({i,t:say(Math.random()<.6?pick(DANCE):line()),life:1.8});s.talk=R(1.2,2.2)}
+ for(const b of s.bubs)b.life-=dt;s.bubs=s.bubs.filter(b=>b.life>0);
+ pops(s,dt);const done=s.hits+s.miss;DANGER=done>8&&s.hits/done<.5?.6:0;
+ if(s.t>=s.end){const r=s.hits/s.notes.length;
+  if(r<.5)return endPhase(false,'Moins d\'un pas sur deux. Les élèves ont lancé un « Gênant » collectif.');
+  s.score+=Math.round(r*400)+s.best*10;if(!s.miss)ach('boum_full');
+  return endPhase(true,Math.round(r*100)+' % des pas réussis. Toute la classe filme ta danse, tu seras sur TikTok avant minuit.')}
+}
+function arrow(x,y,k,r,a){cx.save();cx.translate(x,y);cx.rotate({r:0,d:Math.PI/2,l:Math.PI,u:-Math.PI/2}[k]);cx.globalAlpha=a??1;cx.fillStyle='#fff';cx.beginPath();cx.moveTo(r*.55,0);cx.lineTo(-r*.05,-r*.5);cx.lineTo(-r*.05,-r*.2);cx.lineTo(-r*.5,-r*.2);cx.lineTo(-r*.5,r*.2);cx.lineTo(-r*.05,r*.2);cx.lineTo(-r*.05,r*.5);cx.closePath();cx.fill();cx.restore()}
+function drawBoum(s){
+ const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1c1430');g.addColorStop(1,'#2c1f3c');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ const bp=s.t/BEAT;
+ for(let i=0;i<4;i++){const a=Math.sin(s.t*.4+i*1.6)*.5;cx.save();cx.translate(400,40);cx.rotate(a);const bg=cx.createLinearGradient(0,0,0,420);bg.addColorStop(0,['#E8601C','#7FB7B0','#E9C46A','#8a5aa8'][i]+'22');bg.addColorStop(1,'#00000000');cx.fillStyle=bg;cx.beginPath();cx.moveTo(-6,0);cx.lineTo(-70,420);cx.lineTo(70,420);cx.lineTo(6,0);cx.fill();cx.restore()}
+ cx.fillStyle='#2a2238';cx.fillRect(0,250,W,150);
+ for(let r=0;r<3;r++)for(let c=0;c<16;c++){const h=(c+r*3+Math.floor(bp/2))%4;cx.fillStyle=['#E8601C','#4f9f98','#C9A02A','#8a5aa8'][h]+'26';cx.fillRect(c*50+1,252+r*48,48,46)}
+ cx.strokeStyle='#F3E6CF40';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(0,70);cx.quadraticCurveTo(200,110,400,70);cx.quadraticCurveTo(600,110,800,70);cx.stroke();
+ for(let i=0;i<16;i++){const x=25+i*50,y=70+Math.sin(i/16*Math.PI*2)*0+((i%8)<4?(i%8)*9:(8-i%8)*9)*.9;cx.fillStyle=['#E8601C','#7FB7B0','#F3E6CF'][i%3];cx.beginPath();cx.moveTo(x-10,y);cx.lineTo(x+10,y);cx.lineTo(x,y+18);cx.closePath();cx.fill()}
+ cx.fillStyle='#c9ced8';cx.beginPath();cx.arc(400,40,20,0,7);cx.fill();cx.strokeStyle=OUT;cx.lineWidth=1.5;cx.stroke();cx.fillStyle='#ffffff90';for(let i=0;i<10;i++){const a=s.t*.8+i*.63;cx.fillRect(400+Math.cos(a)*13-2,40+Math.sin(a*1.3)*12-2,4,4)}
+ rr(250,100,300,40,8);cx.fillStyle='#140F1Ad0';cx.fill();cx.strokeStyle='#E9C46A';cx.lineWidth=1.5;cx.stroke();cx.fillStyle='#E9C46A';cx.font='800 18px Rubik';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('Boum des promotions',400,120);
+ for(const c of s.crowd){const b=Math.abs(Math.sin(bp*Math.PI+c.ph))*6;person(c.x,c.y-b,c.o,bp*Math.PI+c.ph,.9,true)}
+ {const p=s.pose.t>0?s.pose.k:null,b=Math.abs(Math.sin(bp*Math.PI))*5;cx.save();cx.translate(400,388-b);if(p=='l')cx.rotate(-.25);if(p=='r')cx.rotate(.25);if(p=='d')cx.scale(1.12,.84);person(0,0,p=='u'?{...PL,wave:1}:PL,bp*Math.PI,1.45,!!p);cx.restore()}
+ for(const b of s.bubs){const c=s.crowd[b.i];bubble(b.t,c.x,c.y-68,150)}
+ cx.fillStyle='#140F1Ae0';cx.fillRect(0,LANEY-34,W,68);cx.strokeStyle='#ffffff18';cx.beginPath();cx.moveTo(0,LANEY-34);cx.lineTo(W,LANEY-34);cx.stroke();
+ for(let k=0;k<20;k++){const bt=Math.ceil(s.t/BEAT)*BEAT+k*BEAT,x=RINGX+(bt-s.t)*NSPD;if(x>W)break;cx.fillStyle='#ffffff14';cx.fillRect(x-1,LANEY-28,2,56)}
+ const pulse=1+Math.max(0,1-((s.t/BEAT)%1)*4)*.08;
+ cx.strokeStyle='#F3E6CF';cx.lineWidth=3;cx.beginPath();cx.arc(RINGX,LANEY,26*pulse,0,7);cx.stroke();cx.strokeStyle='#F3E6CF40';cx.lineWidth=8;cx.stroke();
+ for(const x of s.notes){if(x.st==1)continue;const nx=RINGX+(x.t-s.t)*NSPD;if(nx>W+30||nx<-30)continue;const a=x.st==-1?.35:1;cx.save();cx.globalAlpha=a;cx.fillStyle=BCOL[x.k];cx.beginPath();cx.arc(nx,LANEY,21,0,7);cx.fill();cx.strokeStyle=OUT;cx.lineWidth=2;cx.stroke();cx.restore();arrow(nx,LANEY,x.k,24,a)}
+ if(s.fb){cx.save();cx.globalAlpha=Math.min(1,s.fb.life*3);cx.fillStyle=s.fb.c;cx.font='800 18px Rubik';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(s.fb.t,RINGX,LANEY-50);cx.restore()}
+ drawPops(s);vignette();
+ hudPanel(10,10,220,58);cx.fillStyle='#E9C46A';cx.font='800 18px Rubik';cx.textAlign='left';cx.textBaseline='middle';cx.fillText(fmt(s.score),22,30);cx.fillStyle='#BFAFC2';cx.font='600 13px Rubik';cx.fillText(s.combo>1?'Combo ×'+s.combo:'Combo',22,52);
+ const tot=s.hits+s.miss,r=tot?Math.round(s.hits/tot*100):100;
+ hudPanel(W-210,10,200,58);cx.fillStyle='#F3E6CF';cx.font='600 13px Rubik';cx.fillText('Pas réussis '+r+' %',W-196,30);
+ rr(W-196,44,172,10,5);cx.fillStyle='#ffffff20';cx.fill();rr(W-196,44,Math.max(10,172*cl(s.t/s.end,0,1)),10,5);cx.fillStyle='#E9C46A';cx.fill();
+}
+
 /* ================= Déroulement ================= */
 function newCircuit(short){const o=short?[...ORDER].sort(()=>Math.random()-.5).slice(0,3).sort((a,b)=>ORDER.indexOf(a)-ORDER.indexOf(b)):[...ORDER];game={mode:'circuit',short:!!short,order:o,step:0,total:0,scores:[]};intro(o[0])}
 let state='menu',S=null,game={mode:'circuit',step:0,total:0,scores:[]},last=performance.now();
-const ORDER=['tour','def','exam','duel','esc','tram'];
+const ORDER=['tour','def','exam','duel','esc','tram','boum'];
 const INFO={
  tour:{t:'La tournée des copies',r:'La trottinette avance toute seule dans le couloir. Dépose une copie corrigée dans chaque casier doré. Appuie au moment où tu passes à hauteur de la bande turquoise pour un dépôt parfait, ou garde la touche enfoncée pour distribuer automatiquement. Évite les élèves qui sortent des salles, chaque choc coûte un cœur. Surveille la batterie, les éclairs la rechargent, les étoiles rapportent 25 points.',k:'← → se déplacer · ↑ turbo · ↓ freiner · Espace distribuer',init:initTour,up:updateTour,draw:drawTour},
  def:{t:'La défense de la salle des maîtres',r:'Chaque copie distribuée pendant la tournée rapporte des crédits. Touche un emplacement + pour y installer un stand. La machine à café ralentit les élèves qui passent à côté. Le Kahoot au beamer en hypnotise jusqu\'à trois d\'un coup, plus longtemps s\'ils sont déjà ralentis par le café. Le règlement lu à voix haute les décourage un par un et frappe plus fort quand il vise le même élève. Touche un stand pour l\'améliorer, ou pour le revendre entre les vagues. Lance la vague quand tu es prêt. Chaque élève qui entre fait baisser le calme de la salle, et la cloche les fait reculer quelques secondes. À zéro, la salle des maîtres cède.',k:'Toucher un emplacement · Espace lancer la vague · Maj sonner la cloche · au clavier ← → choisir, 1 2 3 construire, U améliorer, V revendre',init:initDef,up:updateDef,draw:drawDef},
  exam:{t:'La surveillance d\'examen',r:'Silence, c\'est l\'examen. Des élèves trichent en douce, antisèche, téléphone ou coup d\'œil chez le voisin. Touche ou clique sur un tricheur avant qu\'il ne finisse, un cercle doré montre le temps qu\'il lui reste. Attention aux innocents qui lèvent la main, bâillent ou réfléchissent, une fausse accusation coûte un cœur de crédibilité. Tiens soixante secondes. Cinq triches réussies et l\'examen est perdu.',k:'Toucher ou cliquer un élève · au clavier ← ↑ → ↓ choisir, Espace attraper',init:initExam,up:updateExam,draw:drawExam},
  duel:{t:'Le duel du préau',r:'Un adversaire géant t\'attend sous le préau, Kevin, Maman qui a lu le bulletin ou la Photocopieuse possédée, à tour de rôle. Tourne autour de lui et garde la touche de copie enfoncée pour le bombarder. Sors des zones rouges avant qu\'il ne frappe. Quand l\'onde de choc arrive, saute. Un saut au dernier moment prépare une copie piégée qui compte triple. Quand il s\'essouffle, chaque copie compte double.',k:'← → tourner · Espace lancer des copies · Maj sauter',init:initDuel,up:updateDuel,draw:drawDuel},
  tram:{t:'Le dernier tram',r:'Fin de journée, la classe rentre chez elle. Chaque tram porte la lettre de son arrêt, A Plainpalais, B Bel-Air, C Rive, D Cornavin. Bascule les trois aiguillages au bon moment pour envoyer chaque tram au bon arrêt. Seize trams à faire partir, trois erreurs et la partie est perdue.',k:'Toucher ou cliquer un aiguillage · au clavier 1, 2 et 3',init:initTram,up:updateTram,draw:drawTram},
+ boum:{t:'La boum des promotions',r:'Fin juin, la boum des promotions. Le prof monte sur la piste devant toute la classe. Les pas défilent vers l\'anneau, appuie sur la bonne flèche au moment où ils y passent. La flèche du haut, c\'est les bras en l\'air. Réussis au moins la moitié des pas pour sauver ta dignité.',k:'← → ↑ ↓ danser · Espace aussi pour les bras en l\'air',init:initBoum,up:updateBoum,draw:drawBoum},
  esc:{t:'La grande échappée',r:'Toute la classe veut récupérer ses notes. Cours jusqu\'à l\'arrêt de tram. Le panneau du bas annonce la prochaine rangée. Change de voie pour éviter les caisses, saute les barrières, vise les étoiles et les tremplins. Chaque choc rapproche la classe. À zéro mètre, elle te rattrape.',k:'← → changer de voie · Espace ou ↑ sauter · sur mobile, glisser ou toucher',init:initEsc,up:updateEsc,draw:drawEsc}
 };
 const ov=$('ov');
@@ -1144,7 +1214,7 @@ function intro(kind){
  state='intro';S=null;setPads(null);
  const head=game.mode=='circuit'?(game.short?'Circuit court · ':'')+'Épreuve '+(game.step+1)+' sur '+game.order.length:'Partie libre';
  show('<p class="kick">'+head+'</p><h2>'+INFO[kind].t+'</h2>'+(kind=='duel'?'<p class="subl">Adversaire · '+game.boss.n+', '+game.boss.sub+'</p>':'')+'<p>'+INFO[kind].r+'</p><p class="keys">'+INFO[kind].k+'</p><div class="btns"><button class="go" data-a="s">Commencer</button><button class="ghost" data-a="m">Menu</button></div>',
- {s:()=>start(kind),m:menu},{tour:'hall2',def:'hall',exam:'hall2',duel:'entree',esc:'facade',tram:'facade'}[kind]);
+ {s:()=>start(kind),m:menu},{tour:'hall2',def:'hall',exam:'hall2',duel:'entree',esc:'facade',tram:'facade',boum:'hall'}[kind]);
 }
 function start(kind){
  PL=profLook();FXP=[];DANGER=0;S=INFO[kind].init();S.kk=kInit(kind);state='count';cT=2.6;lastN=4;hide();try{$('cv').scrollIntoView({block:matchMedia('(max-height:500px)').matches?'start':'nearest',behavior:'smooth'})}catch(e){}setPads(kind);$('bPause').hidden=false;last=performance.now();
